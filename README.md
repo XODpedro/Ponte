@@ -1,113 +1,113 @@
 # Ponte
 
-Controla o teu Mac a partir do telemóvel, de qualquer sítio, sem depender de outras apps.
+Control your Mac from your phone, from anywhere, without relying on third-party apps.
 
 ```
- Telemóvel (app web)  ──código / sinalização──▶  Servidor Ponte  ◀──────  Mac (app Ponte)
-          ▲                                                                   │
-          └──────────── vídeo do ecrã + rato/teclado (WebRTC, direto e cifrado) ──┘
+ Phone (web app)  ──code / signalling──▶  Ponte server  ◀──────  Mac (Ponte app)
+        ▲                                                             │
+        └──────────── screen video + mouse/keyboard (WebRTC, direct and encrypted) ──┘
 ```
 
-- **server/**: servidor Node (Express + WebSocket + Turso/libSQL). Trata dos registos, dos códigos e das associações, e põe os dois aparelhos em contacto. Também serve a app do telemóvel.
-- **agent/**: app do Mac (Electron). Fica na barra de menus, gera códigos, transmite o ecrã e recebe o rato e o teclado.
-- **server/public/**: app do telemóvel (PWA). Abre-se no Safari e adiciona-se ao ecrã principal.
+- **server/**: Node server (Express + WebSocket + Turso/libSQL). Handles registrations, codes and pairings, and puts the two devices in touch. It also serves the phone app.
+- **agent/**: Mac app (Electron). Lives in the menu bar, generates codes, streams the screen and receives mouse and keyboard input.
+- **server/public/**: phone app (PWA). Open it in Safari and add it to the Home Screen.
 
-## Regras de associação
+## Pairing rules
 
-- O **código é gerado no Mac**: 8 caracteres, válido 5 minutos e de uso único. Gerar um código novo invalida o anterior.
-- **1 Mac = 1 telemóvel.** Se usares um código num telemóvel novo, o antigo perde o acesso no mesmo instante. Também perde a sessão, se tiver uma aberta.
-- **1 telemóvel = vários Macs.** Cada Mac aparece na lista do telemóvel.
-- Podes desassociar dos dois lados: no Mac carregas em "Desassociar", no telemóvel em ⋯ e depois "Remover".
+- The **code is generated on the Mac**: 8 characters, valid for 5 minutes and single-use. Generating a new code invalidates the previous one.
+- **1 Mac = 1 phone.** If you use a code on a new phone, the old one loses access immediately. It also loses its session, if one is open.
+- **1 phone = several Macs.** Each Mac shows up in the phone's list.
+- You can unpair from either side: on the Mac press "Unpair", on the phone tap ⋯ and then "Remove".
 
-## Segurança
+## Security
 
-- Cada aparelho cria o seu **par de chaves** (ECDSA P-256). A chave privada nunca sai do aparelho: no telemóvel fica guardada como não-exportável.
-- No emparelhamento, cada lado **guarda a chave pública do outro**. Os dois mostram um **código de verificação de 6 dígitos**, que tem de ser igual.
-- Cada ligação vai **assinada nos dois sentidos**: a oferta do telemóvel com um desafio do Mac, e a resposta do Mac. Assim, nem quem controla o servidor consegue ligar-se ao teu Mac nem meter-se no meio.
-- O vídeo e o input vão por WebRTC, cifrados ponta a ponta (DTLS-SRTP), e na maior parte das vezes diretamente entre os dois aparelhos.
-- Se o servidor perder o registo do Mac, o Mac regista-se de novo sozinho (e pede um código novo para voltar a associar o telemóvel).
-- Os tokens ficam guardados só como hash. Há limite de tentativas para adivinhar códigos (10 em cada 10 minutos por IP).
-- O Mac mostra uma notificação quando alguém começa a controlá-lo, e podes terminar a sessão na barra de menus.
+- Each device creates its own **key pair** (ECDSA P-256). The private key never leaves the device: on the phone it is stored as non-extractable.
+- When pairing, each side **stores the other's public key**. Both show a **6-digit verification code**, which must match.
+- Every connection is **signed in both directions**: the phone's offer with a challenge from the Mac, and the Mac's answer. That way, not even someone who controls the server can connect to your Mac or get in the middle.
+- Video and input travel over WebRTC, encrypted end to end (DTLS-SRTP), and most of the time directly between the two devices.
+- If the server loses the Mac's registration, the Mac registers again on its own (and asks for a new code to pair the phone again).
+- Tokens are stored only as hashes. Code guessing is rate-limited (10 attempts every 10 minutes per IP).
+- The Mac shows a notification when someone starts controlling it, and you can end the session from the menu bar.
 
-## 1. Pôr o servidor online (Render)
+## 1. Put the server online (Render)
 
-1. Cria um repositório no GitHub com esta pasta.
-2. No Render, cria um **Web Service** a partir do repositório:
+1. Create a GitHub repository with this folder.
+2. On Render, create a **Web Service** from the repository:
    - Root directory: `server`
    - Build command: `npm install`
    - Start command: `npm start`
-3. **Base de dados (Turso, grátis):** cria uma conta em https://app.turso.tech, cria uma base de dados e copia o **URL** (`libsql://...`) e um **token**. No Render, em *Environment*, acrescenta:
-   - `TURSO_DATABASE_URL` = o URL
-   - `TURSO_AUTH_TOKEN` = o token
+3. **Database (Turso, free):** create an account at https://app.turso.tech, create a database and copy its **URL** (`libsql://...`) and a **token**. On Render, under *Environment*, add:
+   - `TURSO_DATABASE_URL` = the URL
+   - `TURSO_AUTH_TOKEN` = the token
 
-   Assim o servidor pode reiniciar ou adormecer sem perder as associações. Sem estas variáveis, usa um ficheiro local, que se perde quando o Render reinicia.
-4. Fica com o endereço, por exemplo `https://ponte-xxxx.onrender.com`.
+   This way the server can restart or go to sleep without losing pairings. Without these variables it uses a local file, which is lost when Render restarts.
+4. Note the address, for example `https://ponte-xxxx.onrender.com`.
 
-Para testar em casa: `cd server && npm install && npm start` arranca em `http://localhost:3000`, com um ficheiro SQLite local. O telemóvel só funciona com **HTTPS**, por isso para usar o telemóvel precisas do servidor no Render.
+To test at home: `cd server && npm install && npm start` starts on `http://localhost:3000`, with a local SQLite file. The phone only works over **HTTPS**, so to use the phone you need the server on Render.
 
-### TURN (só se a ligação falhar)
+### TURN (only if the connection fails)
 
-Normalmente os aparelhos ligam-se diretamente (STUN). Em algumas redes móveis ou empresariais isso não é possível e é preciso um servidor TURN que faça de intermediário. Se vires "Não foi possível ligar diretamente", configura no servidor:
+Normally the devices connect directly (STUN). On some mobile or corporate networks that isn't possible and a TURN server is needed to relay the traffic. If you see "Couldn't connect directly", configure on the server:
 
 ```
-TURN_URLS=turn:o-teu-turn:3478,turns:o-teu-turn:5349
+TURN_URLS=turn:your-turn:3478,turns:your-turn:5349
 TURN_USERNAME=...
 TURN_CREDENTIAL=...
 ```
 
-Podes instalar o teu próprio TURN (`coturn`) numa VPS barata, para continuares sem depender de ninguém.
+You can run your own TURN server (`coturn`) on a cheap VPS, so you still don't depend on anyone.
 
-## 2. App do Mac
+## 2. Mac app
 
 ```bash
 cd agent
 npm install
-npm run dist        # cria o .dmg em agent/dist/
+npm run dist        # builds the .dmg in agent/dist/
 ```
 
-Instala o Ponte a partir do .dmg. Como a app não está assinada, da primeira vez abre-a com clique direito → Abrir. Para desenvolver também podes usar `npm start`, mas nesse caso as permissões ficam associadas ao Electron/Terminal e não ao Ponte.
+Install Ponte from the .dmg. Since the app isn't signed, the first time open it with right-click → Open. For development you can also use `npm start`, but then the permissions are tied to Electron/Terminal and not to Ponte.
 
-Da primeira vez:
-1. Escreve o endereço do servidor e carrega em **Ligar**.
-2. Dá as duas permissões que a app pede:
-   - **Gravação de ecrã**, para o telemóvel ver o ecrã;
-   - **Acessibilidade**, para o telemóvel controlar o rato e o teclado.
+The first time:
+1. Enter the server address and press **Connect**.
+2. Grant the two permissions the app asks for:
+   - **Screen Recording**, so the phone can see the screen;
+   - **Accessibility**, so the phone can control the mouse and keyboard.
 
-   Depois de as dar, fecha e volta a abrir o Ponte.
-3. Ativa **Abrir ao iniciar sessão**.
-4. Carrega em **Gerar código**.
+   After granting them, quit and reopen Ponte.
+3. Turn on **Open at login**.
+4. Press **Generate code**.
 
-## 3. App do telemóvel
+## 3. Phone app
 
-1. No Safari, abre o endereço do servidor.
-2. Toca em Partilhar → **Adicionar ao ecrã principal**.
-3. Abre o Ponte, toca em **＋** e introduz o código.
-4. Confirma que o código de verificação é igual ao que aparece no Mac.
+1. In Safari, open the server address.
+2. Tap Share → **Add to Home Screen**.
+3. Open Ponte, tap **＋** and enter the code.
+4. Check that the verification code matches the one shown on the Mac.
 
-### Gestos (como um trackpad)
+### Gestures (like a trackpad)
 
-| Gesto | Ação |
+| Gesture | Action |
 |---|---|
-| Arrastar 1 dedo | mover o cursor (quanto mais rápido, mais longe vai) |
-| Toque | clique |
-| Dois toques | duplo clique |
-| Toque longo e arrastar | arrastar ou selecionar |
-| Toque com 2 dedos | clique direito |
-| Arrastar 2 dedos | scroll |
-| Beliscar | zoom (a imagem segue o cursor) |
-| Toque com 3 dedos | mostrar ou esconder o teclado |
+| Drag 1 finger | move the cursor (the faster, the further it goes) |
+| Tap | click |
+| Double tap | double click |
+| Long press and drag | drag or select |
+| 2-finger tap | right click |
+| Drag 2 fingers | scroll |
+| Pinch | zoom (the image follows the cursor) |
+| 3-finger tap | show or hide the keyboard |
 
-Na barra de baixo tens o teclado e as teclas ⌘ ⌥ ⌃ ⇧. Estas ficam ativas até carregares na tecla seguinte: por exemplo, ⌘ e depois C dá ⌘C. Tens também esc, tab, as setas, ⏎, ⌫, o clique direito e ✕ para sair.
+The bottom bar has the keyboard and the ⌘ ⌥ ⌃ ⇧ keys. These stay active until you press the next key: for example, ⌘ and then C gives ⌘C. There are also esc, tab, the arrows, ⏎, ⌫, right click and ✕ to exit.
 
-## Limitações a saber
+## Known limitations
 
-- **Tampa fechada:** o macOS adormece e, enquanto dorme, o Mac não está acessível. O Ponte impede que adormeça sozinho por inatividade, mas tens de deixar a tampa aberta. A outra hipótese é ligá-lo à corrente com um ecrã externo (modo clamshell).
-- **Ecrã bloqueado:** o vídeo funciona, mas o macOS pode bloquear o teclado simulado no ecrã de login. Testa no teu Mac antes de depender disso.
-- Só é partilhado o ecrã principal, sem áudio.
+- **Lid closed:** macOS goes to sleep and, while asleep, the Mac can't be reached. Ponte stops it from sleeping on its own due to inactivity, but you have to leave the lid open. The alternative is to keep it on power with an external display (clamshell mode).
+- **Locked screen:** video works, but macOS may block the simulated keyboard on the login screen. Test it on your Mac before relying on it.
+- Only the main display is shared, without audio.
 
-## Testes feitos
+## Testing done
 
-- O servidor foi testado de ponta a ponta: registo, códigos de uso único, a regra 1 Mac → 1 telemóvel, troca de telemóvel, um telemóvel com vários Macs, presença, limite de tentativas e o encaminhamento da sinalização.
-- As assinaturas e o código de verificação foram testados entre Node (Mac) e WebCrypto (telemóvel).
-- Foi feita uma sessão WebRTC real entre a app do telemóvel e o código de streaming do Mac (com o ecrã simulado), incluindo vídeo, toques, clique direito, ⌘+tecla e texto.
-- **Ainda não testado:** a app do Mac a correr num Mac a sério, ou seja, as permissões do macOS e o rato e o teclado com nut.js. Isso só se pode testar no teu Mac.
+- The server was tested end to end: registration, single-use codes, the 1 Mac → 1 phone rule, switching phones, one phone with several Macs, presence, rate limiting and signalling relay.
+- Signatures and the verification code were tested between Node (Mac) and WebCrypto (phone).
+- A real WebRTC session was run between the phone app and the Mac streaming code (with a simulated screen), including video, taps, right click, ⌘+key and text.
+- **Not yet tested:** the Mac app running on a real Mac, that is, the macOS permissions and mouse and keyboard through nut.js. That can only be tested on your Mac.

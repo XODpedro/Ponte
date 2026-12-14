@@ -10,7 +10,7 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
-      # Base de dados no Turso (os dados sobrevivem a reinícios do Render).
+      # Database on Turso (data survives Render restarts).
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN
