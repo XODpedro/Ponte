@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+<title>Ponte</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="drag">
+  <div class="brand"><span class="logo"></span>Ponte</div>
+  <div id="conn" class="pill">—</div>
+</header>
+
+<main>
+  <section id="session" class="card live hidden">
+    <div>
+      <div class="label">Sessão ativa</div>
+      <div id="sessionText" class="big"></div>
+    </div>
+    <button id="endSession" class="danger">Terminar</button>
+  </section>
+
+  <section id="setup" class="card hidden">
+    <div class="label">Servidor</div>
+    <p class="muted">Endereço do teu servidor Ponte.</p>
+    <input id="server" placeholder="https://o-teu-servidor.exemplo" spellcheck="false">
+    <button id="saveServer" class="primary">Ligar</button>
+  </section>
+
+  <section id="main" class="hidden">
+    <section class="card">
+      <div class="row">
+        <div>
+          <div class="label">Este Mac</div>
+          <input id="name" class="inline" spellcheck="false">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label">Telemóvel associado</div>
+      <div id="noPhone" class="muted">Nenhum. Gera um código e introduz-o na app do telemóvel.</div>
+      <div id="phoneBox" class="hidden">
+        <div class="big" id="phoneName"></div>
+        <div class="muted small">Código de verificação (tem de ser igual no telemóvel)</div>
+        <div class="safety" id="safety"></div>
+        <button id="unpair" class="ghost">Desassociar</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="label" id="codeTitle">Associar telemóvel</div>
+      <div id="codeBox" class="hidden">
+        <div class="code" id="code"></div>
+        <div class="muted small" id="codeTimer"></div>
+        <p class="muted small" id="codeWarn"></p>
+        <button id="cancelCode" class="ghost">Cancelar</button>
+      </div>
+      <button id="genCode" class="primary">Gerar código</button>
+    </section>
+
+    <section class="card">
+      <div class="label">Permissões do macOS</div>
+      <div class="perm"><span>Gravação de ecrã</span><button id="permScreen" class="ghost small"></button></div>
+      <div class="perm"><span>Acessibilidade (rato e teclado)</span><button id="permAx" class="ghost small"></button></div>
+      <label class="perm"><span>Abrir ao iniciar sessão</span><input type="checkbox" id="login"></label>
+    </section>
+
+    <p class="muted small center" id="serverInfo"></p>
+  </section>
+
+  <p id="error" class="error hidden"></p>
+</main>
+<script src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+/* Ponte, app do Mac. Monocromático, ao estilo das definições do macOS. */
+:root {
+  --bg: #0b0b0b;
+  --surface: #131313;
+  --line: #242424;
+  --line-strong: #333;
+  --text: #ececec;
+  --muted: #8a8a8a;
+  --faint: #5c5c5c;
+  --ok: #4ade80;
+  --danger: #e5484d;
+  --radius: 8px;
+  --mono: "SF Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none;
+}
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 34px 18px 12px; -webkit-app-region: drag; border-bottom: 1px solid var(--line);
+}
+.brand { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; display: flex; gap: 9px; align-items: center; }
+.logo {
+  width: 20px; height: 20px; border-radius: 5px; border: 1px solid var(--line-strong);
+  background: var(--bg) center / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ececec' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 16h18M5 16a7 7 0 0 1 14 0M9 10.5V16M12 9.5V16M15 10.5V16'/%3E%3C/svg%3E");
+}
+.pill {
+  font: 500 11px var(--mono); padding: 3px 9px; border-radius: 5px; border: 1px solid var(--line);
+  color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+}
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+.pill.online { color: var(--text); }
+.pill.online::before { background: var(--ok); }
+.pill.offline, .pill.error { color: var(--danger); }
+.pill.offline::before, .pill.error::before { background: var(--danger); }
+
+main { padding: 14px 14px 20px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+.card.live { border-color: var(--line-strong); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.card.live .label { color: var(--ok); }
+.label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+.big { font-size: 15px; font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.center { text-align: center; }
+.hidden { display: none !important; }
+.row { display: flex; justify-content: space-between; align-items: center; }
+p { margin: 4px 0 8px; }
+
+input {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line-strong);
+  border-radius: 6px; padding: 8px 10px; font: inherit; outline: none; margin: 4px 0 10px;
+  -webkit-user-select: text; user-select: text;
+}
+input:focus { border-color: var(--text); }
+input::placeholder { color: var(--faint); }
+input.inline { background: transparent; border: none; padding: 0; margin: 0; font-size: 15px; font-weight: 600; }
+input[type=checkbox] { width: auto; margin: 0; accent-color: var(--text); }
+
+button {
+  border: 1px solid var(--line-strong); border-radius: 6px; padding: 7px 12px; font: inherit; font-weight: 500;
+  cursor: pointer; color: var(--text); background: transparent;
+}
+button:hover { background: #1b1b1b; }
+button.primary { background: var(--text); color: #0b0b0b; border-color: var(--text); width: 100%; margin-top: 4px; }
+button.primary:hover { background: #d6d6d6; }
+button.danger { color: var(--danger); border-color: #3a1d1e; }
+button.danger:hover { background: #1f1212; }
+button.ghost { margin-top: 10px; }
+button.small { padding: 3px 9px; font-size: 12px; margin: 0; }
+button:disabled { opacity: .45; cursor: default; }
+
+.code {
+  font: 600 30px/1.1 var(--mono); letter-spacing: .14em; text-align: center;
+  padding: 16px 0; margin: 4px 0 6px; border: 1px dashed var(--line-strong); border-radius: 6px;
+  -webkit-user-select: text; user-select: text;
+}
+.safety { font: 600 22px var(--mono); letter-spacing: .12em; margin: 4px 0 2px; }
+.perm { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.label + .perm { border-top: none; padding-top: 2px; }
+.ok { color: var(--ok); border-color: transparent !important; background: transparent !important; }
+.error { color: var(--danger); font-size: 12px; text-align: center; }
