@@ -1,4 +1,4 @@
-// Chaves do dispositivo e assinaturas (ECDSA P-256, formato compatível com WebCrypto).
+// Device keys and signatures (ECDSA P-256, WebCrypto-compatible format).
 const crypto = require('crypto');
 
 function generateKeys() {
@@ -23,7 +23,7 @@ function verify(publicKeyB64, message, signatureB64) {
   } catch { return false; }
 }
 
-// Código de verificação de 6 dígitos que aparece nos dois aparelhos depois de emparelhar.
+// 6-digit verification code shown on both devices after pairing.
 function safetyCode(computerPubB64, phonePubB64) {
   const h = crypto.createHash('sha256').update(`ponte-safety|${computerPubB64}|${phonePubB64}`).digest();
   const n = h.readUInt32BE(0) % 1000000;

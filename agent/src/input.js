@@ -1,5 +1,5 @@
-// Recebe eventos do telemóvel e controla o rato e o teclado do Mac.
-// Requer a permissão de Acessibilidade em Definições > Privacidade e segurança.
+// Receives events from the phone and controls the Mac's mouse and keyboard.
+// Requires the Accessibility permission in Settings > Privacy & Security.
 const { screen } = require('electron');
 const { mouse, keyboard, Key, Button, Point } = require('@nut-tree-fork/nut-js');
 
@@ -40,7 +40,7 @@ function toScreen(x, y) {
   return new Point(Math.round(b.x + cx * (b.width - 1)), Math.round(b.y + cy * (b.height - 1)));
 }
 
-// Fila: os eventos correm por ordem; movimentos seguidos fundem-se no mais recente.
+// Queue: events run in order; consecutive moves are merged into the latest one.
 let queue = [];
 let running = false;
 const held = new Set();
@@ -110,7 +110,7 @@ function push(raw) {
   pump();
 }
 
-// No fim de uma sessão larga botões que tenham ficado carregados.
+// At the end of a session, releases any buttons left pressed.
 async function releaseAll() {
   queue = [];
   for (const b of held) { try { await mouse.releaseButton(b); } catch {} }

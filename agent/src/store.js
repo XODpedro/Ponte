@@ -1,4 +1,4 @@
-// Configuração persistente do agente (ficheiro JSON na pasta de dados da app).
+// Persistent agent configuration (JSON file in the app's data folder).
 const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
@@ -15,7 +15,7 @@ function load() {
 function save(patch) {
   cache = { ...load(), ...patch };
   fs.mkdirSync(path.dirname(file()), { recursive: true });
-  // 0600: só o teu utilizador lê (tem o token e a chave privada).
+  // 0600: only your user can read it (it holds the token and the private key).
   fs.writeFileSync(file(), JSON.stringify(cache, null, 2), { mode: 0o600 });
   return cache;
 }
