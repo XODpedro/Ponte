@@ -2,7 +2,7 @@
   "name": "ponte-agent",
   "productName": "Ponte",
   "version": "1.0.0",
-  "description": "Ponte — controla este Mac a partir do teu telemóvel",
+  "description": "Ponte — control this Mac from your phone",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -25,7 +25,7 @@
       "target": ["dmg"],
       "extendInfo": {
         "LSUIElement": true,
-        "NSScreenCaptureUsageDescription": "O Ponte precisa de gravar o ecrã para o mostrar no teu telemóvel."
+        "NSScreenCaptureUsageDescription": "Ponte needs to record the screen to show it on your phone."
       }
     }
   }

@@ -1,6 +1,6 @@
-// Ponte — agente do Mac.
-// Mantém-se ligado ao servidor, mostra códigos de emparelhamento e,
-// quando o telemóvel associado pede, transmite o ecrã e recebe rato/teclado.
+// Ponte — Mac agent.
+// Stays connected to the server, shows pairing codes and,
+// when the paired phone asks, streams the screen and receives mouse/keyboard input.
 const {
   app, BrowserWindow, Tray, Menu, ipcMain, nativeImage, desktopCapturer,
   powerSaveBlocker, systemPreferences, shell, Notification, session,
@@ -14,10 +14,10 @@ const pcrypto = require('./src/crypto');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 
-let input = null;          // carregado depois de "ready"
+let input = null;          // loaded after "ready"
 let tray = null;
-let win = null;            // janela de definições
-let streamer = null;       // janela escondida que faz o WebRTC
+let win = null;            // settings window
+let streamer = null;       // hidden window that handles WebRTC
 let ws = null;
 let wsRetry = 1000;
 let pingTimer = null;
@@ -45,7 +45,7 @@ async function api(method, p, body, retried = false) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  // O servidor já não conhece este Mac: regista-o de novo e repete o pedido uma vez.
+  // The server no longer knows this Mac: register it again and retry the request once.
   if (res.status === 401 && !retried && p !== '/api/devices') {
     await reRegister();
     return api(method, p, body, true);
@@ -58,13 +58,13 @@ let reRegistering = null;
 function reRegister() {
   if (reRegistering) return reRegistering;
   reRegistering = (async () => {
-    console.warn('Registo perdido no servidor — a registar este Mac de novo');
+    console.warn('Registration lost on the server — registering this Mac again');
     store.save({ deviceId: null, token: null, phone: null });
     await ensureRegistered();
     state.error = null;
     state.code = null;
     reconnectNow();
-    notify('Ponte', 'Este Mac foi registado de novo. Gera um código para voltar a associar o telemóvel.');
+    notify('Ponte', 'This Mac was registered again. Generate a code to pair your phone again.');
   })().finally(() => { reRegistering = null; });
   return reRegistering;
 }
@@ -110,7 +110,7 @@ function notify(title, body) {
   if (Notification.isSupported()) new Notification({ title, body, silent: true }).show();
 }
 
-// ---------------- registo ----------------
+// ---------------- registration ----------------
 async function ensureRegistered() {
   let c = cfg();
   if (!c.privateKeyPem) c = store.save(pcrypto.generateKeys());
@@ -125,10 +125,10 @@ async function refreshPairing() {
     const r = await api('GET', '/api/pairing');
     const c = cfg();
     if (!r.phone) { if (c.phone) store.save({ phone: null }); return; }
-    // A chave do telemóvel fica fixada localmente no momento do emparelhamento.
-    // Se o servidor alguma vez disser outra coisa, desconfiamos.
+    // The phone's key is pinned locally at pairing time.
+    // If the server ever says otherwise, we don't trust it.
     if (c.phone && c.phone.id === r.phone.id && c.phone.publicKey !== r.phone.publicKey) {
-      state.error = 'A chave do telemóvel mudou no servidor. Emparelha de novo.';
+      state.error = 'The phone\'s key changed on the server. Pair again.';
       store.save({ phone: null });
       return;
     }
@@ -148,7 +148,7 @@ function connect() {
   const sock = ws;
   ws.on('open', () => {
     sock.send(JSON.stringify({ type: 'auth', token: cfg().token }));
-    // Se em 12 s não chegar "ready", confirma o registo por HTTP (re-regista se preciso).
+    // If "ready" doesn't arrive within 12 s, check the registration over HTTP (re-register if needed).
     clearTimeout(connect.guard);
     connect.guard = setTimeout(async () => {
       if (ws !== sock || state.connection === 'online') return;
@@ -166,11 +166,11 @@ function connect() {
     clearInterval(pingTimer);
     state.connection = 'offline';
     endSession('ligacao_perdida');
-    if (code === 4003) {            // token rejeitado: registo perdido no servidor
+    if (code === 4003) {            // token rejected: registration lost on the server
       ws = null;
       emit();
       reRegister().catch((e) => {
-        state.error = 'Não consegui registar de novo: ' + e.message;
+        state.error = 'Could not register again: ' + e.message;
         emit();
         connect.timer = setTimeout(() => reRegister().catch(() => {}), 15000);
       });
@@ -191,7 +191,7 @@ function wsSend(msg) {
 async function onMessage(msg) {
   switch (msg.type) {
     case 'auth-error':
-      // O servidor já não conhece este Mac (o "close" pode não chegar através do proxy).
+      // The server no longer knows this Mac (the "close" may not get through the proxy).
       if (msg.code === 4003) { await reRegister(); }
       else if (ws) { try { ws.terminate(); } catch {} }
       break;
@@ -209,7 +209,7 @@ async function onMessage(msg) {
       store.save({ phone: { ...msg.phone, pairedAt: Date.now() } });
       state.code = null;
       emit();
-      notify('Ponte', `Associado a ${msg.phone.name}. Confirma o código de verificação.`);
+      notify('Ponte', `Paired with ${msg.phone.name}. Check the verification code.`);
       showWindow();
       break;
 
@@ -217,7 +217,7 @@ async function onMessage(msg) {
       store.save({ phone: null });
       endSession('desassociado');
       emit();
-      notify('Ponte', 'O telemóvel removeu este Mac.');
+      notify('Ponte', 'The phone removed this Mac.');
       break;
 
     case 'session-request': {
@@ -256,15 +256,15 @@ async function onSignal(sessionId, data) {
   const ok = typeof data.sdp === 'string' && typeof data.sig === 'string' &&
     pcrypto.verify(c.phone.publicKey, `ponte-offer|${sessionId}|${p.nonce}|${data.sdp}`, data.sig);
   if (!ok) {
-    console.warn('Assinatura inválida — pedido recusado');
+    console.warn('Invalid signature — request rejected');
     return wsSend({ type: 'session-end', sessionId, reason: 'assinatura_invalida' });
   }
 
   if (!permissions().screen || permissions().screen !== 'granted') {
-    notify('Ponte', 'Falta a permissão de Gravação de ecrã.');
+    notify('Ponte', 'The Screen Recording permission is missing.');
   }
 
-  // Acorda o ecrã se estiver apagado.
+  // Wakes the display if it is off.
   execFile('caffeinate', ['-u', '-t', '5'], () => {});
 
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
@@ -274,12 +274,12 @@ async function onSignal(sessionId, data) {
   try { iceServers = (await api('GET', '/api/ice')).iceServers; } catch {}
 
   endSession('nova_sessao', false);
-  state.session = { id: sessionId, phoneName: c.phone.name, status: 'a ligar' };
+  state.session = { id: sessionId, phoneName: c.phone.name, status: 'connecting' };
   emit();
   ensureStreamer().webContents.send('start', { sessionId, sdp: data.sdp, sourceId: sources[0].id, iceServers });
 }
 
-// ---------------- janela de streaming ----------------
+// ---------------- streaming window ----------------
 function ensureStreamer() {
   if (streamer && !streamer.isDestroyed()) return streamer;
   streamer = new BrowserWindow({
@@ -304,7 +304,7 @@ ipcMain.on('stream:state', (_e, { sessionId, status }) => {
   state.session.status = status;
   if (status === 'connected') {
     startDisplayKeepAwake();
-    notify('Ponte', `${state.session.phoneName} está a controlar este Mac.`);
+    notify('Ponte', `${state.session.phoneName} is controlling this Mac.`);
   }
   if (status === 'failed' || status === 'closed') endSession(status);
   emit();
@@ -330,7 +330,7 @@ function endSession(reason, tellServer = true) {
   emit();
 }
 
-// ---------------- janela de definições ----------------
+// ---------------- settings window ----------------
 function showWindow() {
   if (win && !win.isDestroyed()) { win.show(); win.focus(); return; }
   win = new BrowserWindow({
@@ -346,11 +346,11 @@ ipcMain.handle('ui:state', () => publicState());
 
 ipcMain.handle('ui:setServer', async (_e, url) => {
   url = String(url || '').trim().replace(/\/+$/, '');
-  if (!/^https?:\/\/[^\s]+$/.test(url)) throw new Error('Endereço inválido');
+  if (!/^https?:\/\/[^\s]+$/.test(url)) throw new Error('Invalid address');
   const changed = url !== cfg().serverUrl;
   store.save({ serverUrl: url, ...(changed ? { deviceId: null, token: null, phone: null } : {}) });
   state.error = null;
-  try { await ensureRegistered(); } catch (e) { state.error = 'Não consegui registar: ' + e.message; emit(); throw e; }
+  try { await ensureRegistered(); } catch (e) { state.error = 'Could not register: ' + e.message; emit(); throw e; }
   if (ws) { ws.removeAllListeners('close'); ws.close(); ws = null; }
   connect();
   return publicState();
@@ -387,10 +387,10 @@ ipcMain.handle('ui:endSession', () => endSession('terminada_no_mac'));
 
 ipcMain.handle('ui:openPermission', (_e, which) => {
   if (which === 'accessibility') {
-    systemPreferences.isTrustedAccessibilityClient(true); // mostra o pedido do macOS
+    systemPreferences.isTrustedAccessibilityClient(true); // shows the macOS prompt
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
   } else {
-    desktopCapturer.getSources({ types: ['screen'] }).catch(() => {}); // provoca o pedido
+    desktopCapturer.getSources({ types: ['screen'] }).catch(() => {}); // triggers the prompt
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture');
   }
 });
@@ -404,33 +404,33 @@ ipcMain.handle('ui:setOpenAtLogin', (_e, on) => {
 function updateTray() {
   if (!tray) return;
   const s = publicState();
-  const status = s.session ? `A ser controlado por ${s.session.phoneName}` :
-    s.connection === 'online' ? (s.phone ? `Pronto · ${s.phone.name}` : 'Pronto · sem telemóvel') :
-    s.connection === 'connecting' ? 'A ligar…' : 'Offline';
+  const status = s.session ? `Being controlled by ${s.session.phoneName}` :
+    s.connection === 'online' ? (s.phone ? `Ready · ${s.phone.name}` : 'Ready · no phone') :
+    s.connection === 'connecting' ? 'Connecting…' : 'Offline';
   tray.setToolTip(`Ponte — ${status}`);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: status, enabled: false },
-    ...(s.session ? [{ label: 'Terminar sessão', click: () => endSession('terminada_no_mac') }] : []),
+    ...(s.session ? [{ label: 'End session', click: () => endSession('terminada_no_mac') }] : []),
     { type: 'separator' },
-    { label: 'Abrir Ponte…', click: showWindow },
-    { label: 'Sair', click: () => { app.isQuitting = true; app.quit(); } },
+    { label: 'Open Ponte…', click: showWindow },
+    { label: 'Quit', click: () => { app.isQuitting = true; app.quit(); } },
   ]));
 }
 
-// ---------------- arranque ----------------
+// ---------------- startup ----------------
 app.whenReady().then(async () => {
   input = require('./src/input');
   if (process.platform === 'darwin' && app.dock) app.dock.hide();
 
-  // Para getDisplayMedia (alternativa): partilha sempre o ecrã principal sem perguntar.
+  // For getDisplayMedia (alternative): always share the main display without asking.
   session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => {
     desktopCapturer.getSources({ types: ['screen'] })
       .then((s) => cb(s.length ? { video: s[0] } : {}))
       .catch(() => cb({}));
   });
 
-  // Impede o Mac de adormecer sozinho enquanto o Ponte está aberto
-  // (o ecrã pode apagar-se; com a tampa fechada o macOS adormece na mesma).
+  // Prevents the Mac from going to sleep on its own while Ponte is open
+  // (the display may turn off; with the lid closed macOS sleeps anyway).
   powerSaveBlocker.start('prevent-app-suspension');
 
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'trayTemplate.png'));
@@ -448,5 +448,5 @@ app.whenReady().then(async () => {
 });
 
 app.on('second-instance', showWindow);
-app.on('window-all-closed', (e) => { /* continua na barra de menus */ });
+app.on('window-all-closed', (e) => { /* keeps running in the menu bar */ });
 app.on('before-quit', () => { app.isQuitting = true; endSession('mac_fechou'); });
