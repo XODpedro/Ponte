@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -16,63 +16,63 @@
 <title>Ponte</title>
 </head>
 <body>
-<!-- Lista de computadores -->
+<!-- Computer list -->
 <section id="vList" class="view">
   <header class="top">
     <div class="brand"><img src="icons/icon-192.png" alt=""><span>Ponte</span></div>
-    <button id="btnAdd" class="icon-btn" aria-label="Adicionar computador">
+    <button id="btnAdd" class="icon-btn" aria-label="Add computer">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     </button>
   </header>
   <div id="netState" class="banner hidden"></div>
   <div id="computers"></div>
   <div id="empty" class="empty hidden">
-    <p class="big">Nenhum computador</p>
-    <p class="muted">Abre o Ponte no Mac, carrega em <b>Gerar código</b> e introduz o código aqui.</p>
-    <button id="btnAdd2" class="primary">Adicionar computador</button>
+    <p class="big">No computers</p>
+    <p class="muted">Open Ponte on your Mac, press <b>Generate code</b> and enter the code here.</p>
+    <button id="btnAdd2" class="primary">Add computer</button>
   </div>
-  <p id="install" class="muted small center hidden">No Safari, toca em Partilhar → <b>Adicionar ao ecrã principal</b> para usar como app.</p>
+  <p id="install" class="muted small center hidden">In Safari, tap Share → <b>Add to Home Screen</b> to use it as an app.</p>
   <p class="muted small center" id="meName"></p>
 </section>
 
-<!-- Adicionar com código -->
+<!-- Add with a code -->
 <section id="vAdd" class="view hidden">
   <header class="top">
-    <button id="addBack" class="icon-btn" aria-label="Voltar">
+    <button id="addBack" class="icon-btn" aria-label="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <div class="title">Adicionar computador</div>
+    <div class="title">Add computer</div>
     <span class="icon-btn"></span>
   </header>
   <div class="pad">
-    <p class="muted">Introduz o código que aparece no Mac.</p>
+    <p class="muted">Enter the code shown on the Mac.</p>
     <input id="codeInput" class="code-input" maxlength="9" autocomplete="one-time-code"
       autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX">
-    <button id="claim" class="primary">Associar</button>
+    <button id="claim" class="primary">Pair</button>
     <p id="addError" class="error"></p>
   </div>
 </section>
 
-<!-- Verificação depois de emparelhar -->
+<!-- Verification after pairing -->
 <section id="vVerify" class="view hidden">
   <div class="pad center">
     <p class="big" id="verifyName"></p>
-    <p class="muted">Confirma que o Mac mostra o mesmo código de verificação.</p>
+    <p class="muted">Check that the Mac shows the same verification code.</p>
     <div class="safety" id="verifyCode"></div>
-    <button id="verifyOk" class="primary">É igual</button>
-    <button id="verifyBad" class="ghost">É diferente</button>
+    <button id="verifyOk" class="primary">It matches</button>
+    <button id="verifyBad" class="ghost">It's different</button>
   </div>
 </section>
 
-<!-- Visualizador -->
+<!-- Viewer -->
 <section id="vViewer" class="view viewer hidden">
   <div id="stage">
     <div id="wrap"><video id="video" autoplay playsinline muted></video></div>
-    <div id="overlay"><div class="spinner"></div><p id="overlayText">A ligar…</p></div>
+    <div id="overlay"><div class="spinner"></div><p id="overlayText">Connecting…</p></div>
   </div>
   <input id="kbd" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
   <nav id="bar">
-    <button data-act="kbd" aria-label="Teclado">
+    <button data-act="kbd" aria-label="Keyboard">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="1.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M8 14h8"/></svg>
     </button>
     <button data-mod="cmd">⌘</button>
@@ -87,10 +87,10 @@
     <button data-key="Right">→</button>
     <button data-key="Return">⏎</button>
     <button data-key="Backspace">⌫</button>
-    <button data-act="rclick" aria-label="Clique direito">
+    <button data-act="rclick" aria-label="Right click">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M12 10h6"/></svg>
     </button>
-    <button data-act="close" class="close" aria-label="Sair">
+    <button data-act="close" class="close" aria-label="Exit">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </nav>

@@ -1,7 +1,7 @@
 {
   "name": "Ponte",
   "short_name": "Ponte",
-  "description": "Controla os teus computadores a partir do telemóvel",
+  "description": "Control your computers from your phone",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,5 +1,5 @@
 'use strict';
-// Ponte — app do telemóvel.
+// Ponte — phone app.
 const $ = (id) => document.getElementById(id);
 const LS = {
   get: (k, d = null) => { try { const v = localStorage.getItem('ponte.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -8,7 +8,7 @@ const LS = {
 };
 
 // =====================================================================
-// Chaves do dispositivo (ECDSA P-256). A privada nunca sai do telemóvel.
+// Device keys (ECDSA P-256). The private key never leaves the phone.
 // =====================================================================
 const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -59,7 +59,7 @@ async function safetyCode(computerPub, phonePub) {
   return `${s.slice(0, 3)} ${s.slice(3)}`;
 }
 
-// Chaves dos computadores, fixadas no momento do emparelhamento.
+// Computers' keys, pinned at pairing time.
 const pins = () => LS.get('pins', {});
 const setPin = (id, pub) => { const p = pins(); p[id] = pub; LS.set('pins', p); };
 const delPin = (id) => { const p = pins(); delete p[id]; LS.set('pins', p); };
@@ -85,7 +85,7 @@ function deviceName() {
   if (/iPhone/.test(ua)) return 'iPhone';
   if (/iPad/.test(ua)) return 'iPad';
   if (/Android/.test(ua)) return 'Android';
-  return 'Telemóvel';
+  return 'Phone';
 }
 
 async function ensureRegistered() {
@@ -96,7 +96,7 @@ async function ensureRegistered() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ type: 'phone', name, publicKey: k.publicKeyB64 }),
   }).then((x) => x.json());
-  if (!r.token) throw new Error(r.error || 'registo falhou');
+  if (!r.token) throw new Error(r.error || 'registration failed');
   LS.set('token', r.token); LS.set('name', name); LS.set('pins', {});
 }
 
@@ -107,7 +107,7 @@ async function iceServers() {
 }
 
 // =====================================================================
-// WebSocket (presença e sinalização)
+// WebSocket (presence and signalling)
 // =====================================================================
 let ws = null, wsReady = false, wsBackoff = 1000;
 const wsWaiters = [];
@@ -118,7 +118,7 @@ function connectWS() {
   ws = sock;
   sock.onopen = () => {
     sock.send(JSON.stringify({ type: 'auth', token: LS.get('token') }));
-    // Se em 12 s não chegar "ready", confirma o registo por HTTP (re-regista se preciso) e volta a ligar.
+    // If "ready" doesn't arrive within 12 s, check the registration over HTTP (re-register if needed) and reconnect.
     clearTimeout(connectWS.guard);
     connectWS.guard = setTimeout(async () => {
       if (wsReady || ws !== sock) return;
@@ -129,7 +129,7 @@ function connectWS() {
   sock.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.type === 'auth-error') {
-      // O servidor já não conhece este telemóvel: regista de novo.
+      // The server no longer knows this phone: register again.
       if (m.code === 4003) LS.del('token');
       try { sock.close(); } catch {}
       return;
@@ -141,8 +141,8 @@ function connectWS() {
     clearTimeout(connectWS.guard);
     ws = null;
     wsReady = false;
-    showNet('Sem ligação ao servidor… a tentar de novo');
-    if (session) failSession('Ligação ao servidor perdida');
+    showNet('No connection to the server… retrying');
+    if (session) failSession('Connection to the server lost');
     if (e.code === 4003) LS.del('token');
     setTimeout(async () => { await ensureRegistered().catch(() => {}); connectWS(); }, LS.get('token') ? wsBackoff : 300);
     wsBackoff = Math.min(wsBackoff * 2, 15000);
@@ -165,8 +165,8 @@ function onWS(m) {
     }
     case 'unpaired':
       delPin(m.computerId);
-      toast('Um computador foi associado a outro telemóvel e saiu da lista.');
-      if (session && session.computerId === m.computerId) failSession('Este computador foi associado a outro telemóvel.');
+      toast('A computer was paired with another phone and was removed from the list.');
+      if (session && session.computerId === m.computerId) failSession('This computer was paired with another phone.');
       loadComputers();
       break;
     case 'session-created':
@@ -176,7 +176,7 @@ function onWS(m) {
       if (session && session.id === m.sessionId) onSignal(m.data || {}).catch((e) => failSession(e.message));
       break;
     case 'session-end':
-      if (session && session.id === m.sessionId) failSession(REASONS[m.reason] || 'Sessão terminada');
+      if (session && session.id === m.sessionId) failSession(REASONS[m.reason] || 'Session ended');
       break;
     case 'error':
       if (session) failSession(ERRORS[m.code] || m.code);
@@ -185,19 +185,19 @@ function onWS(m) {
 }
 
 const REASONS = {
-  assinatura_invalida: 'O Mac recusou a ligação (assinatura inválida). Emparelha de novo.',
-  terminada_no_mac: 'A sessão foi terminada no Mac.',
-  desassociado: 'Este telemóvel foi desassociado.',
-  substituido: 'Este computador foi associado a outro telemóvel.',
-  desligado: 'O Mac desligou-se.',
-  mac_fechou: 'O Ponte foi fechado no Mac.',
-  sem_ecra: 'O Mac não encontrou nenhum ecrã para partilhar.',
-  failed: 'A ligação falhou.',
+  assinatura_invalida: 'The Mac rejected the connection (invalid signature). Pair again.',
+  terminada_no_mac: 'The session was ended on the Mac.',
+  desassociado: 'This phone was unpaired.',
+  substituido: 'This computer was paired with another phone.',
+  desligado: 'The Mac disconnected.',
+  mac_fechou: 'Ponte was closed on the Mac.',
+  sem_ecra: 'The Mac found no display to share.',
+  failed: 'The connection failed.',
 };
-const ERRORS = { offline: 'O computador está offline.', nao_associado: 'Este computador já não está associado.' };
+const ERRORS = { offline: 'The computer is offline.', nao_associado: 'This computer is no longer paired.' };
 
 // =====================================================================
-// Lista de computadores
+// Computer list
 // =====================================================================
 let computers = [];
 
@@ -214,16 +214,16 @@ function toast(msg) {
 
 async function loadComputers() {
   try { computers = (await api('GET', '/api/computers')).computers; renderComputers(); }
-  catch (e) { showNet('Erro a carregar: ' + e.message); }
+  catch (e) { showNet('Error loading: ' + e.message); }
 }
 
 function ago(t) {
-  if (!t) return 'nunca visto';
+  if (!t) return 'never seen';
   const s = Math.round((Date.now() - t) / 1000);
-  if (s < 60) return 'visto agora';
-  if (s < 3600) return `visto há ${Math.round(s / 60)} min`;
-  if (s < 86400) return `visto há ${Math.round(s / 3600)} h`;
-  return `visto há ${Math.round(s / 86400)} dias`;
+  if (s < 60) return 'seen just now';
+  if (s < 3600) return `seen ${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `seen ${Math.round(s / 3600)} h ago`;
+  return `seen ${Math.round(s / 86400)} days ago`;
 }
 
 function renderComputers() {
@@ -237,19 +237,19 @@ function renderComputers() {
     el.className = 'pc' + (trusted ? '' : ' warn');
     el.innerHTML = `<div class="ico">💻</div><div class="info"><div class="name"></div>
       <div class="st"><span class="dot"></span><span class="txt"></span></div></div>
-      <button class="more" aria-label="Opções">⋯</button>`;
+      <button class="more" aria-label="Options">⋯</button>`;
     el.querySelector('.name').textContent = c.name;
     el.querySelector('.dot').classList.toggle('on', c.online);
-    el.querySelector('.txt').textContent = !trusted ? 'Chave não verificada — emparelha de novo'
+    el.querySelector('.txt').textContent = !trusted ? 'Key not verified — pair again'
       : c.online ? 'Online' : 'Offline · ' + ago(c.lastSeen);
     el.onclick = (e) => {
       if (e.target.closest('.more')) return;
-      if (!trusted) return toast('Por segurança, gera um código novo no Mac e emparelha de novo.');
-      if (!c.online) return toast('Esse computador está offline.');
+      if (!trusted) return toast('For security, generate a new code on the Mac and pair again.');
+      if (!c.online) return toast('That computer is offline.');
       startSession(c);
     };
     el.querySelector('.more').onclick = async () => {
-      if (!confirm(`Remover "${c.name}"? Vais precisar de um código novo para voltar a associar.`)) return;
+      if (!confirm(`Remove "${c.name}"? You'll need a new code to pair it again.`)) return;
       try { await api('DELETE', '/api/computers/' + c.id); delPin(c.id); loadComputers(); }
       catch (e) { toast(e.message); }
     };
@@ -258,7 +258,7 @@ function renderComputers() {
 }
 
 // =====================================================================
-// Emparelhar com código
+// Pair with a code
 // =====================================================================
 $('btnAdd').onclick = $('btnAdd2').onclick = () => {
   $('codeInput').value = ''; $('addError').textContent = '';
@@ -274,7 +274,7 @@ $('codeInput').onkeydown = (e) => { if (e.key === 'Enter') $('claim').click(); }
 
 $('claim').onclick = async () => {
   const code = $('codeInput').value.replace(/-/g, '');
-  if (code.length !== 8) { $('addError').textContent = 'O código tem 8 caracteres.'; return; }
+  if (code.length !== 8) { $('addError').textContent = 'The code has 8 characters.'; return; }
   $('claim').disabled = true; $('addError').textContent = '';
   try {
     const { computer } = await api('POST', '/api/pair/claim', { code });
@@ -284,21 +284,21 @@ $('claim').onclick = async () => {
     $('verifyCode').textContent = await safetyCode(computer.publicKey, k.publicKeyB64);
     $('verifyOk').onclick = () => { show('vList'); loadComputers(); };
     $('verifyBad').onclick = async () => {
-      // Códigos diferentes = alguém no meio. Desfaz tudo.
+      // Different codes = someone in the middle. Undo everything.
       await api('DELETE', '/api/computers/' + computer.id).catch(() => {});
       delPin(computer.id);
-      alert('Associação cancelada. Os códigos tinham de ser iguais; tenta de novo noutra rede.');
+      alert('Pairing cancelled. The codes had to match; try again on another network.');
       show('vList'); loadComputers();
     };
     show('vVerify');
   } catch (e) {
-    $('addError').textContent = e.status === 404 ? 'Código inválido ou expirado.'
-      : e.status === 429 ? 'Demasiadas tentativas. Espera uns minutos.' : 'Erro: ' + e.message;
+    $('addError').textContent = e.status === 404 ? 'Invalid or expired code.'
+      : e.status === 429 ? 'Too many attempts. Wait a few minutes.' : 'Error: ' + e.message;
   } finally { $('claim').disabled = false; }
 };
 
 // =====================================================================
-// Sessão remota (WebRTC)
+// Remote session (WebRTC)
 // =====================================================================
 let session = null; // { computerId, pub, id, pc, dc }
 let wakeLock = null;
@@ -311,13 +311,13 @@ function overlay(text, spin = true) {
 
 async function startSession(c) {
   show('vViewer');
-  overlay('A ligar a ' + c.name + '…');
+  overlay('Connecting to ' + c.name + '…');
   cursor.x = 0.5; cursor.y = 0.5; zoom = 1;
   session = { computerId: c.id, pub: pins()[c.id], name: c.name, id: null };
   try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
   await waitWS();
   wsSend({ type: 'session-request', computerId: c.id });
-  session.timeout = setTimeout(() => { if (session && !session.connected) failSession('O Mac não respondeu a tempo.'); }, 25000);
+  session.timeout = setTimeout(() => { if (session && !session.connected) failSession('The Mac didn\'t respond in time.'); }, 25000);
 }
 
 function waitIce(pc, ms) {
@@ -344,18 +344,18 @@ async function onSignal(d) {
       if (session !== s) return;
       const st = pc.connectionState;
       if (st === 'connected') { s.connected = true; clearTimeout(s.timeout); overlay(null); layout(); }
-      else if (st === 'disconnected') overlay('Ligação instável…');
-      else if (st === 'failed') failSession('Não foi possível ligar diretamente. Pode ser preciso um servidor TURN (vê o README).');
+      else if (st === 'disconnected') overlay('Unstable connection…');
+      else if (st === 'failed') failSession('Couldn\'t connect directly. A TURN server may be needed (see the README).');
     };
     await pc.setLocalDescription(await pc.createOffer());
     await waitIce(pc, 4000);
     const sdp = pc.localDescription.sdp;
     const sig = await sign(`ponte-offer|${s.id}|${d.nonce}|${sdp}`);
     wsSend({ type: 'signal', sessionId: s.id, data: { kind: 'offer', sdp, sig } });
-    overlay('À espera do Mac…');
+    overlay('Waiting for the Mac…');
   } else if (d.kind === 'answer') {
     const ok = await verify(s.pub, `ponte-answer|${s.id}|${d.sdp}`, d.sig || '');
-    if (!ok) throw new Error('A resposta não veio do teu Mac (assinatura inválida). Ligação cancelada.');
+    if (!ok) throw new Error('The answer didn\'t come from your Mac (invalid signature). Connection cancelled.');
     await s.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
   }
 }
@@ -383,7 +383,7 @@ function sendInput(ev) {
 }
 
 // =====================================================================
-// Visualizador: zoom e gestos tipo trackpad
+// Viewer: zoom and trackpad-style gestures
 // =====================================================================
 const cursor = { x: 0.5, y: 0.5 };
 let zoom = 1;
@@ -427,7 +427,7 @@ stage.addEventListener('touchstart', (e) => {
   if (n === 1) {
     T.start = performance.now(); T.moved = false; T.last = pt(e.touches[0]); T.origin = T.last;
     clearTimeout(T.longT);
-    // Toque longo sem mexer = carregar no botão (para arrastar janelas, selecionar texto…)
+    // Long press without moving = hold the button (to drag windows, select text…)
     T.longT = setTimeout(() => {
       if (!T.moved && T.fingers === 1) { T.dragging = true; sendInput({ t: 'down', b: 'left' }); navigator.vibrate?.(15); toast('A arrastar'); }
     }, 450);
@@ -448,7 +448,7 @@ stage.addEventListener('touchmove', (e) => {
     if (!T.moved && dist(p, T.origin) > 6) { T.moved = true; clearTimeout(T.longT); }
     if (!T.moved) return;
     const speed = Math.hypot(dx, dy);
-    const accel = 0.9 + Math.min(1.6, speed / 18); // mais rápido = vai mais longe
+    const accel = 0.9 + Math.min(1.6, speed / 18); // faster = goes further
     const bw = layout.bw || stage.clientWidth, bh = layout.bh || stage.clientHeight;
     cursor.x = Math.min(1, Math.max(0, cursor.x + (dx * accel) / bw));
     cursor.y = Math.min(1, Math.max(0, cursor.y + (dy * accel) / bh));
@@ -475,7 +475,7 @@ stage.addEventListener('touchmove', (e) => {
 
 stage.addEventListener('touchend', (e) => {
   e.preventDefault();
-  if (e.touches.length > 0) return; // espera que todos os dedos saiam
+  if (e.touches.length > 0) return; // wait until all fingers are lifted
   clearTimeout(T.longT);
   const dur = performance.now() - T.start;
   const fingers = T.fingers;
@@ -488,7 +488,7 @@ stage.addEventListener('touchend', (e) => {
   } else if (fingers === 3 && dur < 400) {
     toggleKeyboard();
   } else if (fingers === 1 && !T.moved && dur < 300) {
-    // Toque = clique. Dois toques seguidos = duplo clique.
+    // Tap = click. Two taps in a row = double click.
     const now = performance.now();
     if (T.tapT && now - T.lastTap < 280) {
       clearTimeout(T.tapT); T.tapT = null;
@@ -507,7 +507,7 @@ stage.addEventListener('touchcancel', () => {
 });
 
 // =====================================================================
-// Teclado e barra de atalhos
+// Keyboard and shortcut bar
 // =====================================================================
 const mods = new Set();
 const kbd = $('kbd');
@@ -525,7 +525,7 @@ function sendKey(k) { sendInput({ t: 'key', k, mods: useMods() }); }
 
 function sendText(s) {
   if (!s) return;
-  if (mods.size && s.length === 1 && /[a-zA-Z0-9]/.test(s)) return sendKey(s); // ex.: ⌘ + C
+  if (mods.size && s.length === 1 && /[a-zA-Z0-9]/.test(s)) return sendKey(s); // e.g. ⌘ + C
   useMods();
   sendInput({ t: 'text', s });
 }
@@ -566,7 +566,7 @@ document.querySelectorAll('#bar button').forEach((b) => {
 });
 
 // =====================================================================
-// Arranque
+// Startup
 // =====================================================================
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') { connectWS(); if (!session) loadComputers(); }
@@ -574,7 +574,7 @@ document.addEventListener('visibilitychange', () => {
 
 (async function boot() {
   if (!window.isSecureContext || !crypto.subtle) {
-    document.body.innerHTML = '<p style="padding:24px">O Ponte precisa de HTTPS para funcionar.</p>';
+    document.body.innerHTML = '<p style="padding:24px">Ponte needs HTTPS to work.</p>';
     return;
   }
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -582,13 +582,13 @@ document.addEventListener('visibilitychange', () => {
   $('install').classList.toggle('hidden', !!standalone || !/iPhone|iPad/.test(navigator.userAgent));
   try {
     await ensureRegistered();
-    await api('GET', '/api/me'); // confirma que o servidor ainda conhece este telemóvel (re-regista se não)
-  } catch (e) { showNet('Não consegui ligar ao servidor: ' + e.message); }
-  $('meName').textContent = 'Este aparelho: ' + (LS.get('name') || deviceName());
+    await api('GET', '/api/me'); // check that the server still knows this phone (re-register if not)
+  } catch (e) { showNet('Couldn\'t connect to the server: ' + e.message); }
+  $('meName').textContent = 'This device: ' + (LS.get('name') || deviceName());
   $('meName').onclick = async () => {
-    const n = prompt('Nome deste telemóvel', LS.get('name') || deviceName());
+    const n = prompt('Name of this phone', LS.get('name') || deviceName());
     if (!n) return;
-    try { await api('PATCH', '/api/me', { name: n }); LS.set('name', n.trim().slice(0, 60)); $('meName').textContent = 'Este aparelho: ' + LS.get('name'); }
+    try { await api('PATCH', '/api/me', { name: n }); LS.set('name', n.trim().slice(0, 60)); $('meName').textContent = 'This device: ' + LS.get('name'); }
     catch (e) { toast(e.message); }
   };
   show('vList');

@@ -1,4 +1,4 @@
-// Cache simples da app (para abrir rápido); a API e o WebSocket vão sempre à rede.
+// Simple app cache (for fast startup); the API and the WebSocket always go to the network.
 const CACHE = 'ponte-v2';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
@@ -15,7 +15,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  // Rede primeiro (para receberes atualizações), cache se estiveres sem rede.
+  // Network first (so you get updates), cache when offline.
   e.respondWith(
     fetch(e.request).then((r) => {
       const copy = r.clone();
