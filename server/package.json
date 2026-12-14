@@ -1,7 +1,7 @@
 {
   "name": "ponte-server",
   "version": "1.0.0",
-  "description": "Servidor de emparelhamento e sinalização do Ponte",
+  "description": "Ponte pairing and signalling server",
   "main": "src/index.js",
   "type": "commonjs",
   "scripts": {
