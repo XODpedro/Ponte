@@ -1,7 +1,7 @@
-// Sinalização WebRTC por WebSocket.
-// O servidor só encaminha mensagens entre um telemóvel e o computador associado.
-// O conteúdo das sessões (ofertas/respostas) vai assinado pelas chaves dos
-// dispositivos, por isso o servidor não consegue fazer-se passar por nenhum deles.
+// WebRTC signalling over WebSocket.
+// The server only relays messages between a phone and its paired computer.
+// Session content (offers/answers) is signed with the devices' keys,
+// so the server cannot impersonate either of them.
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { q } = require('./db');
@@ -18,8 +18,8 @@ function send(deviceId, msg) {
 
 const isOnline = (id) => sockets.has(id);
 
-// Recusa uma ligação. O proxy do Render não entrega o "close" do servidor ao cliente,
-// por isso avisamos primeiro com uma mensagem normal e depois cortamos a ligação à força.
+// Rejects a connection. Render's proxy doesn't deliver the server's "close" to the client,
+// so we first warn with a normal message and then force-close the connection.
 function reject(ws, code, reason) {
   try { ws.send(JSON.stringify({ type: 'auth-error', code, reason })); } catch {}
   try { ws.close(code, reason); } catch {}
@@ -53,7 +53,7 @@ function attach(server) {
 
     const authTimer = setTimeout(() => { if (!device) reject(ws, 4001, 'auth_timeout'); }, 10000);
 
-    // As mensagens são tratadas uma de cada vez, por ordem (as consultas à base de dados são assíncronas).
+    // Messages are handled one at a time, in order (database queries are asynchronous).
     let chain = Promise.resolve();
     ws.on('message', (raw) => {
       chain = chain.then(() => onMessage(raw)).catch((e) => console.error('ws', e.message));
@@ -93,7 +93,7 @@ function attach(server) {
           if (!isOnline(p.computer_id)) {
             return ws.send(JSON.stringify({ type: 'error', code: 'offline', computerId: p.computer_id }));
           }
-          endSessionsOf(p.computer_id, 'nova_sessao'); // uma sessão de cada vez
+          endSessionsOf(p.computer_id, 'nova_sessao'); // one session at a time
           const sessionId = crypto.randomUUID();
           sessions.set(sessionId, { computerId: p.computer_id, phoneId: device.id, createdAt: Date.now() });
           ws.send(JSON.stringify({ type: 'session-created', sessionId, computerId: p.computer_id }));
@@ -134,7 +134,7 @@ function attach(server) {
     });
   });
 
-  // Heartbeat: corta ligações mortas e mantém proxies acordados.
+  // Heartbeat: drops dead connections and keeps proxies awake.
   const hb = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.isAlive) { ws.terminate(); continue; }

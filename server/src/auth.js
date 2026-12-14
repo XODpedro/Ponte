@@ -7,7 +7,7 @@ function newToken() {
   return crypto.randomBytes(32).toString('base64url');
 }
 
-// Token no formato "<deviceId>.<segredo>". Só guardamos o hash do segredo.
+// Token in the format "<deviceId>.<secret>". Only the hash of the secret is stored.
 async function verifyToken(token) {
   if (typeof token !== 'string') return null;
   const dot = token.indexOf('.');
@@ -34,7 +34,7 @@ function requireDevice(type) {
   };
 }
 
-// Limitador simples em memória: max pedidos por janela, por chave.
+// Simple in-memory limiter: max requests per window, per key.
 function rateLimit({ windowMs, max, key = (req) => req.ip }) {
   const hits = new Map();
   setInterval(() => {

@@ -1,5 +1,5 @@
-// Base de dados: Turso (libSQL) na cloud, para os dados sobreviverem a reinícios do servidor.
-// Sem TURSO_DATABASE_URL usa um ficheiro SQLite local (bom para testar em casa).
+// Database: Turso (libSQL) in the cloud, so data survives server restarts.
+// Without TURSO_DATABASE_URL it uses a local SQLite file (good for testing at home).
 const path = require('path');
 const fs = require('fs');
 const { createClient } = require('@libsql/client');
@@ -10,7 +10,7 @@ function makeClient() {
   }
   const dir = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
   fs.mkdirSync(dir, { recursive: true });
-  console.warn('[db] TURSO_DATABASE_URL não definido — a usar ficheiro local (os dados perdem-se se o disco for apagado)');
+  console.warn('[db] TURSO_DATABASE_URL not set — using a local file (data is lost if the disk is wiped)');
   return createClient({ url: 'file:' + path.join(dir, 'ponte.db') });
 }
 
@@ -26,14 +26,14 @@ const SCHEMA = [
      created_at  INTEGER NOT NULL,
      last_seen   INTEGER
    )`,
-  // computer_id é a chave primária: um computador só pode ter UM telemóvel.
+  // computer_id is the primary key: a computer can only have ONE phone.
   `CREATE TABLE IF NOT EXISTS pairings (
      computer_id TEXT PRIMARY KEY,
      phone_id    TEXT NOT NULL,
      paired_at   INTEGER NOT NULL
    )`,
   'CREATE INDEX IF NOT EXISTS idx_pairings_phone ON pairings(phone_id)',
-  // Um código ativo de cada vez por computador.
+  // One active code at a time per computer.
   `CREATE TABLE IF NOT EXISTS pair_codes (
      code        TEXT PRIMARY KEY,
      computer_id TEXT NOT NULL UNIQUE,
@@ -68,7 +68,7 @@ const q = {
      FROM pairings p JOIN devices d ON d.id = p.computer_id
      WHERE p.phone_id = ? ORDER BY p.paired_at DESC`, [pid]),
 
-  // Usa um código numa transação: lê, apaga (uso único) e associa.
+  // Uses a code in a transaction: reads it, deletes it (single use) and pairs.
   async claimCode(code, phoneId, now) {
     const tx = await client.transaction('write');
     try {

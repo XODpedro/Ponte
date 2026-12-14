@@ -8,10 +8,10 @@ const signaling = require('./signaling');
 
 const PORT = Number(process.env.PORT) || 3000;
 const CODE_TTL_MS = 5 * 60 * 1000;
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
 const CODE_LEN = 8;
 
-// Express 4 não apanha erros de funções async: isto passa-os ao tratador de erros.
+// Express 4 doesn't catch errors from async functions: this passes them to the error handler.
 const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 const app = express();
@@ -28,7 +28,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// ---------- utilitários ----------
+// ---------- utilities ----------
 const cleanName = (s, fallback) =>
   (typeof s === 'string' ? s.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 60) : '') || fallback;
 
@@ -50,7 +50,7 @@ const normCode = (c) => (typeof c === 'string' ? c.toUpperCase().replace(/[^A-Z0
 // ---------- API ----------
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
-// Servidores ICE (STUN/TURN). Configuráveis por variáveis de ambiente.
+// ICE servers (STUN/TURN). Configurable through environment variables.
 app.get('/api/ice', (req, res) => {
   const ice = [{ urls: (process.env.STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302').split(',') }];
   if (process.env.TURN_URLS) {
@@ -63,7 +63,7 @@ app.get('/api/ice', (req, res) => {
   res.json({ iceServers: ice });
 });
 
-// Registo de um dispositivo novo (computador ou telemóvel).
+// Registers a new device (computer or phone).
 app.post('/api/devices', rateLimit({ windowMs: 60 * 60 * 1000, max: 20 }), ah(async (req, res) => {
   const { type, name, publicKey } = req.body || {};
   if (type !== 'computer' && type !== 'phone') return res.status(400).json({ error: 'tipo_invalido' });
@@ -72,7 +72,7 @@ app.post('/api/devices', rateLimit({ windowMs: 60 * 60 * 1000, max: 20 }), ah(as
   const secret = newToken();
   await q.insertDevice({
     id, type, public_key: publicKey,
-    name: cleanName(name, type === 'computer' ? 'Computador' : 'Telemóvel'),
+    name: cleanName(name, type === 'computer' ? 'Computer' : 'Phone'),
     token_hash: sha256(secret),
     created_at: Date.now(),
   });
@@ -91,9 +91,9 @@ app.patch('/api/me', requireDevice(), ah(async (req, res) => {
   res.json({ ok: true, name });
 }));
 
-// ---- Lado do computador ----
+// ---- Computer side ----
 
-// Gera um código novo (invalida o anterior). Só o computador o pode fazer.
+// Generates a new code (invalidates the previous one). Only the computer can do this.
 app.post('/api/pair/code', requireDevice('computer'), rateLimit({ windowMs: 60 * 1000, max: 10, key: (r) => r.device.id }), ah(async (req, res) => {
   await q.purgeCodes(Date.now());
   await q.deleteCodeForComputer(req.device.id);
@@ -112,7 +112,7 @@ app.delete('/api/pair/code', requireDevice('computer'), ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// Telemóvel atualmente associado a este computador.
+// Phone currently paired with this computer.
 app.get('/api/pairing', requireDevice('computer'), ah(async (req, res) => {
   const p = await q.getPairing(req.device.id);
   if (!p) return res.json({ phone: null });
@@ -120,7 +120,7 @@ app.get('/api/pairing', requireDevice('computer'), ah(async (req, res) => {
   res.json({ phone: phone && { id: phone.id, name: phone.name, publicKey: phone.public_key, pairedAt: p.paired_at } });
 }));
 
-// O computador desassocia-se do telemóvel.
+// The computer unpairs from the phone.
 app.delete('/api/pairing', requireDevice('computer'), ah(async (req, res) => {
   const p = await q.getPairing(req.device.id);
   if (p) {
@@ -131,16 +131,16 @@ app.delete('/api/pairing', requireDevice('computer'), ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---- Lado do telemóvel ----
+// ---- Phone side ----
 
-// Usa um código: associa este telemóvel ao computador.
-// Se o computador já tinha outro telemóvel, esse perde o acesso.
+// Uses a code: pairs this phone with the computer.
+// If the computer already had another phone, that one loses access.
 const claimLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10 });
 app.post('/api/pair/claim', claimLimiter, requireDevice('phone'), ah(async (req, res) => {
   const code = normCode(req.body?.code);
   if (code.length !== CODE_LEN) return res.status(400).json({ error: 'codigo_invalido' });
 
-  const result = await q.claimCode(code, req.device.id, Date.now()); // uso único, numa transação
+  const result = await q.claimCode(code, req.device.id, Date.now()); // single use, in a transaction
 
   if (!result) return res.status(404).json({ error: 'codigo_invalido_ou_expirado' });
 
@@ -174,7 +174,7 @@ app.get('/api/computers', requireDevice('phone'), ah(async (req, res) => {
   });
 }));
 
-// O telemóvel remove um computador da sua lista.
+// The phone removes a computer from its list.
 app.delete('/api/computers/:id', requireDevice('phone'), ah(async (req, res) => {
   const p = await q.getPairing(req.params.id);
   if (!p || p.phone_id !== req.device.id) return res.status(404).json({ error: 'nao_encontrado' });
@@ -184,7 +184,7 @@ app.delete('/api/computers/:id', requireDevice('phone'), ah(async (req, res) => 
   res.json({ ok: true });
 }));
 
-// ---------- App do telemóvel (PWA) ----------
+// ---------- Phone app (PWA) ----------
 app.use(express.static(path.join(__dirname, '..', 'public'), {
   setHeaders(res, file) {
     if (file.endsWith('sw.js') || file.endsWith('.html')) res.set('Cache-Control', 'no-cache');
@@ -199,7 +199,7 @@ app.use((err, req, res, next) => {
 const server = http.createServer(app);
 signaling.attach(server);
 init()
-  .then(() => server.listen(PORT, () => console.log(`Ponte a correr em http://localhost:${PORT}`)))
-  .catch((e) => { console.error('Não consegui ligar à base de dados:', e.message); process.exit(1); });
+  .then(() => server.listen(PORT, () => console.log(`Ponte running on http://localhost:${PORT}`)))
+  .catch((e) => { console.error('Could not connect to the database:', e.message); process.exit(1); });
 
 module.exports = { app, server };
