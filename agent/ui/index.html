@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:">
@@ -15,56 +15,56 @@
 <main>
   <section id="session" class="card live hidden">
     <div>
-      <div class="label">Sessão ativa</div>
+      <div class="label">Active session</div>
       <div id="sessionText" class="big"></div>
     </div>
-    <button id="endSession" class="danger">Terminar</button>
+    <button id="endSession" class="danger">End</button>
   </section>
 
   <section id="setup" class="card hidden">
-    <div class="label">Servidor</div>
-    <p class="muted">Endereço do teu servidor Ponte.</p>
-    <input id="server" placeholder="https://o-teu-servidor.exemplo" spellcheck="false">
-    <button id="saveServer" class="primary">Ligar</button>
+    <div class="label">Server</div>
+    <p class="muted">Address of your Ponte server.</p>
+    <input id="server" placeholder="https://your-server.example" spellcheck="false">
+    <button id="saveServer" class="primary">Connect</button>
   </section>
 
   <section id="main" class="hidden">
     <section class="card">
       <div class="row">
         <div>
-          <div class="label">Este Mac</div>
+          <div class="label">This Mac</div>
           <input id="name" class="inline" spellcheck="false">
         </div>
       </div>
     </section>
 
     <section class="card">
-      <div class="label">Telemóvel associado</div>
-      <div id="noPhone" class="muted">Nenhum. Gera um código e introduz-o na app do telemóvel.</div>
+      <div class="label">Paired phone</div>
+      <div id="noPhone" class="muted">None. Generate a code and enter it in the phone app.</div>
       <div id="phoneBox" class="hidden">
         <div class="big" id="phoneName"></div>
-        <div class="muted small">Código de verificação (tem de ser igual no telemóvel)</div>
+        <div class="muted small">Verification code (must match on the phone)</div>
         <div class="safety" id="safety"></div>
-        <button id="unpair" class="ghost">Desassociar</button>
+        <button id="unpair" class="ghost">Unpair</button>
       </div>
     </section>
 
     <section class="card">
-      <div class="label" id="codeTitle">Associar telemóvel</div>
+      <div class="label" id="codeTitle">Pair a phone</div>
       <div id="codeBox" class="hidden">
         <div class="code" id="code"></div>
         <div class="muted small" id="codeTimer"></div>
         <p class="muted small" id="codeWarn"></p>
-        <button id="cancelCode" class="ghost">Cancelar</button>
+        <button id="cancelCode" class="ghost">Cancel</button>
       </div>
-      <button id="genCode" class="primary">Gerar código</button>
+      <button id="genCode" class="primary">Generate code</button>
     </section>
 
     <section class="card">
-      <div class="label">Permissões do macOS</div>
-      <div class="perm"><span>Gravação de ecrã</span><button id="permScreen" class="ghost small"></button></div>
-      <div class="perm"><span>Acessibilidade (rato e teclado)</span><button id="permAx" class="ghost small"></button></div>
-      <label class="perm"><span>Abrir ao iniciar sessão</span><input type="checkbox" id="login"></label>
+      <div class="label">macOS permissions</div>
+      <div class="perm"><span>Screen Recording</span><button id="permScreen" class="ghost small"></button></div>
+      <div class="perm"><span>Accessibility (mouse and keyboard)</span><button id="permAx" class="ghost small"></button></div>
+      <label class="perm"><span>Open at login</span><input type="checkbox" id="login"></label>
     </section>
 
     <p class="muted small center" id="serverInfo"></p>

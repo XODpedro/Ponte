@@ -1,4 +1,4 @@
-// Janela escondida: captura o ecrã e envia-o por WebRTC ao telemóvel.
+// Hidden window: captures the screen and sends it over WebRTC to the phone.
 let pc = null;
 let stream = null;
 let current = null;
@@ -37,12 +37,12 @@ window.bridge.onStart(async ({ sessionId, sdp, sourceId, iceServers }) => {
         },
       });
     } catch (e) {
-      // Alternativa moderna (o processo principal escolhe o ecrã automaticamente).
-      console.warn('getUserMedia desktop falhou, a tentar getDisplayMedia', e);
+      // Modern alternative (the main process picks the screen automatically).
+      console.warn('desktop getUserMedia failed, trying getDisplayMedia', e);
       stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, width: { max: 1920 } }, audio: false });
     }
     const track = stream.getVideoTracks()[0];
-    track.contentHint = 'detail'; // texto nítido > fluidez
+    track.contentHint = 'detail'; // sharp text > smoothness
 
     pc = new RTCPeerConnection({ iceServers });
     const mine = pc;
@@ -56,7 +56,7 @@ window.bridge.onStart(async ({ sessionId, sdp, sourceId, iceServers }) => {
       const s = pc.connectionState;
       if (s === 'connected') window.bridge.state({ sessionId, status: 'connected' });
       else if (s === 'failed' || s === 'closed') window.bridge.state({ sessionId, status: s });
-      else if (s === 'disconnected') window.bridge.state({ sessionId, status: 'instável' });
+      else if (s === 'disconnected') window.bridge.state({ sessionId, status: 'unstable' });
     };
 
     await pc.setRemoteDescription({ type: 'offer', sdp });
