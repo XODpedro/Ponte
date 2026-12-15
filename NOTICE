@@ -1,0 +1,29 @@
+Ponte
+Copyright (C) 2026 XODpedro <https://github.com/XODpedro>
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License as published by
+the Free Software Foundation, version 3 (see the LICENSE file).
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero
+General Public License for more details.
+
+ADDITIONAL TERMS (section 7 of the GNU AGPL v3)
+
+Under section 7(b) of the GNU Affero General Public License, the following
+attribution requirement applies to this work and to any modified version
+of it:
+
+  1. You must keep the author attribution "Made by XODpedro" together with
+     a link to https://github.com/XODpedro/Ponte, visible in the user
+     interface of every program that includes this work or a modified
+     version of it (in the phone app and in the Mac app, or in an
+     equivalent place that users can see without searching for it).
+
+  2. You must keep this NOTICE file and the copyright notice above in every
+     copy and modified version of the source code.
+
+Under section 7(c), modified versions must be marked as changed from the
+original and must not be presented as the original Ponte by XODpedro.

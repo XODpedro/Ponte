@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/stars/XODpedro/Ponte?style=flat-square&color=ededed&labelColor=161616" alt="Stars"/>
+  <img src="https://img.shields.io/badge/license-AGPL--3.0-ededed?style=flat-square&labelColor=161616" alt="License: AGPL-3.0"/>
   <img src="https://img.shields.io/badge/WebRTC-end--to--end%20encrypted-ededed?style=flat-square&labelColor=161616" alt="WebRTC"/>
   <img src="https://img.shields.io/badge/pairing-ECDSA%20P--256-ededed?style=flat-square&labelColor=161616" alt="ECDSA"/>
   <img src="https://img.shields.io/badge/Node.js-server-ededed?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=161616" alt="Node.js"/>
@@ -161,4 +162,8 @@ The bottom bar has the keyboard and the ⌘ ⌥ ⌃ ⇧ keys. These stay active 
 
 ## License
 
-[MIT](LICENSE)
+Ponte is licensed under the **[GNU AGPL v3](LICENSE)** with an additional attribution term (see [NOTICE](NOTICE)):
+
+- You can use, study, change and share Ponte, including running it as a service.
+- If you distribute it or run a modified version for other people, you must publish your source code under the same license.
+- The **"Made by XODpedro"** credit, with its link to this repository, must stay visible in the app.
