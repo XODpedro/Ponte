@@ -1,11 +1,33 @@
-# Ponte
+<p align="center">
+  <img src="server/public/icons/icon-192.png" width="72" alt="Ponte logo"/>
+</p>
 
-Control your Mac from your phone, from anywhere, without relying on third-party apps.
+<h1 align="center">Ponte</h1>
+
+<p align="center">
+  Control your Mac from your phone, from anywhere, without relying on third-party apps.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/XODpedro/Ponte?style=flat-square&color=ededed&labelColor=161616" alt="Stars"/>
+  <img src="https://img.shields.io/badge/WebRTC-end--to--end%20encrypted-ededed?style=flat-square&labelColor=161616" alt="WebRTC"/>
+  <img src="https://img.shields.io/badge/pairing-ECDSA%20P--256-ededed?style=flat-square&labelColor=161616" alt="ECDSA"/>
+  <img src="https://img.shields.io/badge/Node.js-server-ededed?style=flat-square&logo=nodedotjs&logoColor=white&labelColor=161616" alt="Node.js"/>
+  <img src="https://img.shields.io/badge/Electron-macOS%20agent-ededed?style=flat-square&logo=electron&logoColor=white&labelColor=161616" alt="Electron"/>
+  <img src="https://img.shields.io/badge/PWA-phone%20client-ededed?style=flat-square&logo=pwa&logoColor=white&labelColor=161616" alt="PWA"/>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots.png" alt="Ponte: computer list, pairing, remote session and the Mac app"/>
+</p>
+<p align="center"><sub>Computer list · pairing with a one-time code · remote session · Mac menu-bar app</sub></p>
+
+---
 
 ```
- Phone (web app)  ──code / signalling──▶  Ponte server  ◀──────  Mac (Ponte app)
-        ▲                                                             │
-        └──────────── screen video + mouse/keyboard (WebRTC, direct and encrypted) ──┘
+Phone (web app) ──code / signalling──▶ Ponte server ◀────── Mac (Ponte app)
+      ▲                                                            │
+      └──── screen video + mouse/keyboard (WebRTC, direct and encrypted) ────┘
 ```
 
 - **server/**: Node server (Express + WebSocket + Turso/libSQL). Handles registrations, codes and pairings, and puts the two devices in touch. It also serves the phone app.
@@ -62,7 +84,7 @@ You can run your own TURN server (`coturn`) on a cheap VPS, so you still don't d
 ```bash
 cd agent
 npm install
-npm run dist        # builds the .dmg in agent/dist/
+npm run dist # builds the .dmg in agent/dist/
 ```
 
 Install Ponte from the .dmg. Since the app isn't signed, the first time open it with right-click → Open. For development you can also use `npm start`, but then the permissions are tied to Electron/Terminal and not to Ponte.
