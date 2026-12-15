@@ -124,7 +124,7 @@ The bottom bar has the keyboard and the ⌘ ⌥ ⌃ ⇧ keys. These stay active 
 ## Known limitations
 
 - **Lid closed:** macOS goes to sleep and, while asleep, the Mac can't be reached. Ponte stops it from sleeping on its own due to inactivity, but you have to leave the lid open. The alternative is to keep it on power with an external display (clamshell mode).
-- **Locked screen:** video works, but macOS may block the simulated keyboard on the login screen. Test it on your Mac before relying on it.
+- **Locked screen:** works. You can see the lock screen on the phone and type your password from the phone to unlock the Mac.
 - Only the main display is shared, without audio.
 
 ## Testing done
@@ -132,4 +132,4 @@ The bottom bar has the keyboard and the ⌘ ⌥ ⌃ ⇧ keys. These stay active 
 - The server was tested end to end: registration, single-use codes, the 1 Mac → 1 phone rule, switching phones, one phone with several Macs, presence, rate limiting and signalling relay.
 - Signatures and the verification code were tested between Node (Mac) and WebCrypto (phone).
 - A real WebRTC session was run between the phone app and the Mac streaming code (with a simulated screen), including video, taps, right click, ⌘+key and text.
-- **Not yet tested:** the Mac app running on a real Mac, that is, the macOS permissions and mouse and keyboard through nut.js. That can only be tested on your Mac.
+- **Tested on a real Mac:** the macOS permissions (Screen Recording and Accessibility), mouse and keyboard through nut.js, and unlocking a locked Mac by typing the password from the phone.
