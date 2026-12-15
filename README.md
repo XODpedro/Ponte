@@ -34,6 +34,31 @@ Phone (web app) ──code / signalling──▶ Ponte server ◀─────
 - **agent/**: Mac app (Electron). Lives in the menu bar, generates codes, streams the screen and receives mouse and keyboard input.
 - **server/public/**: phone app (PWA). Open it in Safari and add it to the Home Screen.
 
+## Quick start
+
+```bash
+git clone https://github.com/XODpedro/Ponte.git
+cd Ponte
+```
+
+Run the server locally (port 3000):
+
+```bash
+cd server
+npm install
+npm start
+```
+
+Build the Mac app (in another terminal):
+
+```bash
+cd agent
+npm install
+npm run dist   # creates the .dmg in agent/dist/
+```
+
+The phone needs HTTPS, so for real use deploy the server (see [Put the server online](#1-put-the-server-online-render)).
+
 ## Pairing rules
 
 - The **code is generated on the Mac**: 8 characters, valid for 5 minutes and single-use. Generating a new code invalidates the previous one.
@@ -133,3 +158,7 @@ The bottom bar has the keyboard and the ⌘ ⌥ ⌃ ⇧ keys. These stay active 
 - Signatures and the verification code were tested between Node (Mac) and WebCrypto (phone).
 - A real WebRTC session was run between the phone app and the Mac streaming code (with a simulated screen), including video, taps, right click, ⌘+key and text.
 - **Tested on a real Mac:** the macOS permissions (Screen Recording and Accessibility), mouse and keyboard through nut.js, and unlocking a locked Mac by typing the password from the phone.
+
+## License
+
+[MIT](LICENSE)
